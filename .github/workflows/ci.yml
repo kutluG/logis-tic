@@ -1,0 +1,341 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+# Cancel in-progress runs on same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Job 1: Install dependencies
+  install:
+    name: Install Dependencies
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8.15.0
+          run_install: false
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path)" >> $GITHUB_OUTPUT
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache workspace
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            apps/backend/node_modules
+            packages/shared/node_modules
+          key: ${{ runner.os }}-workspace-${{ github.sha }}
+
+  # Job 2: Lint
+  lint:
+    name: Lint & Format Check
+    runs-on: ubuntu-latest
+    needs: install
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8.15.0
+          run_install: false
+
+      - name: Restore workspace cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            apps/backend/node_modules
+            packages/shared/node_modules
+          key: ${{ runner.os }}-workspace-${{ github.sha }}
+          fail-on-cache-miss: true
+
+      - name: Run ESLint
+        run: pnpm lint
+
+      - name: Check code formatting
+        run: pnpm format:check
+
+  # Job 3: Type Check
+  type-check:
+    name: Type Check
+    runs-on: ubuntu-latest
+    needs: install
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8.15.0
+          run_install: false
+
+      - name: Restore workspace cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            apps/backend/node_modules
+            packages/shared/node_modules
+          key: ${{ runner.os }}-workspace-${{ github.sha }}
+          fail-on-cache-miss: true
+
+      - name: Run TypeScript type checking
+        run: pnpm type-check
+
+  # Job 4: Test with Coverage
+  test:
+    name: Test & Coverage
+    runs-on: ubuntu-latest
+    needs: install
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8.15.0
+          run_install: false
+
+      - name: Restore workspace cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            apps/backend/node_modules
+            packages/shared/node_modules
+          key: ${{ runner.os }}-workspace-${{ github.sha }}
+          fail-on-cache-miss: true
+
+      - name: Run tests with coverage
+        run: pnpm test:cov
+
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: apps/backend/coverage/
+          retention-days: 30
+
+      - name: Upload coverage to Codecov (optional)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: codecov/codecov-action@v4
+        with:
+          files: apps/backend/coverage/lcov.info
+          flags: backend
+          name: backend-coverage
+        continue-on-error: true
+
+  # Job 5: Contract Tests
+  contract-test:
+    name: Contract Tests
+    runs-on: ubuntu-latest
+    needs: install
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8.15.0
+          run_install: false
+
+      - name: Restore workspace cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            apps/backend/node_modules
+            packages/shared/node_modules
+          key: ${{ runner.os }}-workspace-${{ github.sha }}
+          fail-on-cache-miss: true
+
+      - name: Run contract tests
+        run: pnpm --filter @logistic/backend test:contract
+
+      - name: Upload contract test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: contract-test-results
+          path: apps/backend/test-results/
+          retention-days: 30
+
+  # Job 6: Build Backend
+  build:
+    name: Build Backend
+    runs-on: ubuntu-latest
+    needs: [lint, type-check, test, contract-test]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8.15.0
+          run_install: false
+
+      - name: Restore workspace cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            apps/backend/node_modules
+            packages/shared/node_modules
+          key: ${{ runner.os }}-workspace-${{ github.sha }}
+          fail-on-cache-miss: true
+
+      - name: Build shared package
+        run: pnpm --filter @logistic/shared build
+
+      - name: Build backend
+        run: pnpm --filter @logistic/backend build
+
+      - name: Cache build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/backend/dist
+            packages/shared/dist
+          key: ${{ runner.os }}-build-${{ github.sha }}
+
+  # Job 7: Docker Build
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: build
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: logistic-backend
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix={{branch}}-
+            type=sha
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/backend/Dockerfile
+          push: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          outputs: type=docker,dest=/tmp/backend-image.tar
+
+      - name: Upload Docker image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: /tmp/backend-image.tar
+          retention-days: 7
+
+  # Summary Job
+  ci-success:
+    name: CI Success
+    runs-on: ubuntu-latest
+    needs: [lint, type-check, test, contract-test, build, docker]
+    if: always()
+    
+    steps:
+      - name: Check job results
+        run: |
+          echo "Lint: ${{ needs.lint.result }}"
+          echo "Type Check: ${{ needs.type-check.result }}"
+          echo "Test: ${{ needs.test.result }}"
+          echo "Contract Test: ${{ needs.contract-test.result }}"
+          echo "Build: ${{ needs.build.result }}"
+          echo "Docker: ${{ needs.docker.result }}"
+          
+          if [[ "${{ needs.lint.result }}" != "success" ]] || \
+             [[ "${{ needs.type-check.result }}" != "success" ]] || \
+             [[ "${{ needs.test.result }}" != "success" ]] || \
+             [[ "${{ needs.contract-test.result }}" != "success" ]] || \
+             [[ "${{ needs.build.result }}" != "success" ]] || \
+             [[ "${{ needs.docker.result }}" != "success" ]]; then
+            echo "❌ CI failed"
+            exit 1
+          fi
+          
+          echo "✅ All CI jobs passed successfully!"

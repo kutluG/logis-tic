@@ -1,0 +1,175 @@
+{
+  "client": "Thunder Client",
+  "collectionName": "Logistic API",
+  "dateExported": "2025-10-05",
+  "version": "1.2",
+  "folders": [
+    {
+      "id": "health",
+      "name": "Health & System",
+      "containerId": "",
+      "created": "2025-10-05T00:00:00.000Z",
+      "sortNum": 10000
+    },
+    {
+      "id": "auth",
+      "name": "Authentication",
+      "containerId": "",
+      "created": "2025-10-05T00:00:00.000Z",
+      "sortNum": 20000
+    },
+    {
+      "id": "shipments",
+      "name": "Shipments",
+      "containerId": "",
+      "created": "2025-10-05T00:00:00.000Z",
+      "sortNum": 30000
+    }
+  ],
+  "requests": [
+    {
+      "id": "health-check",
+      "colId": "logistic-api",
+      "containerId": "health",
+      "name": "Health Check",
+      "url": "{{baseUrl}}/health",
+      "method": "GET",
+      "sortNum": 10000,
+      "created": "2025-10-05T00:00:00.000Z",
+      "modified": "2025-10-05T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.status",
+          "action": "equal",
+          "value": "ok"
+        }
+      ]
+    },
+    {
+      "id": "swagger-json",
+      "colId": "logistic-api",
+      "containerId": "health",
+      "name": "OpenAPI Spec (JSON)",
+      "url": "{{baseUrl}}/docs-json",
+      "method": "GET",
+      "sortNum": 10100,
+      "created": "2025-10-05T00:00:00.000Z",
+      "modified": "2025-10-05T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.openapi",
+          "action": "equal",
+          "value": "3.0.0"
+        }
+      ]
+    },
+    {
+      "id": "swagger-yaml",
+      "colId": "logistic-api",
+      "containerId": "health",
+      "name": "OpenAPI Spec (YAML)",
+      "url": "{{baseUrl}}/docs-yaml",
+      "method": "GET",
+      "sortNum": 10200,
+      "created": "2025-10-05T00:00:00.000Z",
+      "modified": "2025-10-05T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        }
+      ]
+    },
+    {
+      "id": "auth-login",
+      "colId": "logistic-api",
+      "containerId": "auth",
+      "name": "Login",
+      "url": "{{baseUrl}}/api/v1/auth/login",
+      "method": "POST",
+      "sortNum": 20000,
+      "created": "2025-10-05T00:00:00.000Z",
+      "modified": "2025-10-05T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\"\n}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.access_token",
+          "action": "istype",
+          "value": "string"
+        }
+      ]
+    },
+    {
+      "id": "shipments-list",
+      "colId": "logistic-api",
+      "containerId": "shipments",
+      "name": "List Shipments",
+      "url": "{{baseUrl}}/api/v1/shipments",
+      "method": "GET",
+      "sortNum": 30000,
+      "created": "2025-10-05T00:00:00.000Z",
+      "modified": "2025-10-05T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{token}}"
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": "{{token}}"
+      },
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "headers": [],
+    "tests": []
+  }
+}

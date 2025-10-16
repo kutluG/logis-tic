@@ -1,0 +1,4 @@
+import { Injectable } from '@nestjs/common';
+
+@Injectable()
+export class NotificationsService { ping() { return { module: 'notifications', message: 'Notifications module is operational' }; }}

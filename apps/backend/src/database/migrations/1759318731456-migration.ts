@@ -1,0 +1,120 @@
+import { MigrationInterface, QueryRunner } from "typeorm";
+
+export class Migration1759318731456 implements MigrationInterface {
+    name = 'Migration1759318731456'
+
+    public async up(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`CREATE TYPE "public"."vehicles_vehicle_type_enum" AS ENUM('dry_van', 'reefer', 'flatbed', 'tanker', 'step_deck', 'lowboy', 'box_truck')`);
+        await queryRunner.query(`CREATE TYPE "public"."vehicles_status_enum" AS ENUM('available', 'in_use', 'maintenance', 'retired')`);
+        await queryRunner.query(`CREATE TABLE "vehicles" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "company_id" uuid NOT NULL, "vehicle_number" character varying(50) NOT NULL, "vehicle_type" "public"."vehicles_vehicle_type_enum" NOT NULL, "make" character varying(50) NOT NULL, "model" character varying(50) NOT NULL, "year" integer NOT NULL, "license_plate" character varying(20), "vin" character varying(50), "capacity_weight" numeric(10,2), "capacity_volume" numeric(10,2), "status" "public"."vehicles_status_enum" NOT NULL DEFAULT 'available', CONSTRAINT "PK_18d8646b59304dce4af3a9e35b6" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."tracking_events_event_type_enum" AS ENUM('shipment_created', 'bid_placed', 'bid_accepted', 'pickup_scheduled', 'in_transit', 'location_update', 'delivered', 'exception')`);
+        await queryRunner.query(`CREATE TABLE "tracking_events" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "shipment_id" uuid NOT NULL, "event_type" "public"."tracking_events_event_type_enum" NOT NULL, "description" text, "latitude" numeric(10,7), "longitude" numeric(10,7), "location_name" character varying(255), "event_timestamp" TIMESTAMP WITH TIME ZONE NOT NULL, "metadata" jsonb, CONSTRAINT "PK_cc22ae68e05d9ba5a6575a6f429" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."shipments_status_enum" AS ENUM('draft', 'posted', 'bidding', 'matched', 'in_transit', 'delivered', 'cancelled')`);
+        await queryRunner.query(`CREATE TABLE "shipments" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "shipper_id" uuid NOT NULL, "shipment_number" character varying(100) NOT NULL, "status" "public"."shipments_status_enum" NOT NULL DEFAULT 'draft', "description" text, "origin_address" text NOT NULL, "origin_city" character varying(100) NOT NULL, "origin_state" character varying(50) NOT NULL, "origin_postal_code" character varying(20) NOT NULL, "destination_address" text NOT NULL, "destination_city" character varying(100) NOT NULL, "destination_state" character varying(50) NOT NULL, "destination_postal_code" character varying(20) NOT NULL, "pickup_date" TIMESTAMP WITH TIME ZONE NOT NULL, "delivery_date" TIMESTAMP WITH TIME ZONE NOT NULL, "weight" numeric(10,2) NOT NULL, "volume" numeric(10,2), "distance_miles" numeric(10,2), "estimated_cost" numeric(12,2), CONSTRAINT "PK_6deda4532ac542a93eab214b564" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."users_role_enum" AS ENUM('shipper', 'carrier', 'admin')`);
+        await queryRunner.query(`CREATE TYPE "public"."users_status_enum" AS ENUM('active', 'inactive', 'suspended')`);
+        await queryRunner.query(`CREATE TABLE "users" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "email" character varying(255) NOT NULL, "password_hash" character varying(255) NOT NULL, "first_name" character varying(100) NOT NULL, "last_name" character varying(100) NOT NULL, "phone" character varying(20), "role" "public"."users_role_enum" NOT NULL, "status" "public"."users_status_enum" NOT NULL DEFAULT 'active', "company_id" uuid, "email_verified" boolean NOT NULL DEFAULT false, "last_login_at" TIMESTAMP WITH TIME ZONE, CONSTRAINT "PK_a3ffb1c0c8416b9fc6f907b7433" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."payouts_status_enum" AS ENUM('pending', 'processing', 'completed', 'failed', 'cancelled')`);
+        await queryRunner.query(`CREATE TABLE "payouts" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "carrier_id" uuid NOT NULL, "payout_number" character varying(100) NOT NULL, "amount" numeric(12,2) NOT NULL, "status" "public"."payouts_status_enum" NOT NULL DEFAULT 'pending', "transaction_id" character varying(255), "processed_at" TIMESTAMP WITH TIME ZONE, "notes" text, CONSTRAINT "PK_76855dc4f0a6c18c72eea302e87" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."payments_status_enum" AS ENUM('pending', 'processing', 'completed', 'failed', 'refunded')`);
+        await queryRunner.query(`CREATE TYPE "public"."payments_payment_method_enum" AS ENUM('credit_card', 'ach', 'wire', 'check', 'cash')`);
+        await queryRunner.query(`CREATE TABLE "payments" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "contract_id" uuid NOT NULL, "payment_number" character varying(100) NOT NULL, "amount" numeric(12,2) NOT NULL, "status" "public"."payments_status_enum" NOT NULL DEFAULT 'pending', "payment_method" "public"."payments_payment_method_enum" NOT NULL, "transaction_id" character varying(255), "processed_at" TIMESTAMP WITH TIME ZONE, "notes" text, CONSTRAINT "PK_197ab7af18c93fbb0c9b28b4a59" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."messages_status_enum" AS ENUM('sent', 'delivered', 'read')`);
+        await queryRunner.query(`CREATE TABLE "messages" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "sender_id" uuid NOT NULL, "recipient_id" uuid NOT NULL, "shipment_id" uuid, "subject" character varying(255) NOT NULL, "body" text NOT NULL, "status" "public"."messages_status_enum" NOT NULL DEFAULT 'sent', "read_at" TIMESTAMP WITH TIME ZONE, CONSTRAINT "PK_18325f38ae6de43878487eff986" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."matches_status_enum" AS ENUM('confirmed', 'in_progress', 'completed', 'cancelled')`);
+        await queryRunner.query(`CREATE TABLE "matches" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "shipment_id" uuid NOT NULL, "bid_id" uuid NOT NULL, "vehicle_id" uuid, "driver_id" uuid, "status" "public"."matches_status_enum" NOT NULL DEFAULT 'confirmed', "agreed_price" numeric(12,2) NOT NULL, "pickup_confirmed_at" TIMESTAMP WITH TIME ZONE, "delivery_confirmed_at" TIMESTAMP WITH TIME ZONE, CONSTRAINT "REL_b6b190f9e5a0e3f94543d6b73c" UNIQUE ("shipment_id"), CONSTRAINT "PK_8a22c7b2e0828988d51256117f4" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."drivers_status_enum" AS ENUM('available', 'on_duty', 'off_duty', 'inactive')`);
+        await queryRunner.query(`CREATE TABLE "drivers" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "company_id" uuid NOT NULL, "first_name" character varying(100) NOT NULL, "last_name" character varying(100) NOT NULL, "license_number" character varying(50), "license_state" character varying(50), "license_expiry" date, "phone" character varying(20), "email" character varying(255), "status" "public"."drivers_status_enum" NOT NULL DEFAULT 'available', CONSTRAINT "PK_92ab3fb69e566d3eb0cae896047" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."ledger_entries_entry_type_enum" AS ENUM('debit', 'credit')`);
+        await queryRunner.query(`CREATE TYPE "public"."ledger_entries_account_type_enum" AS ENUM('revenue', 'expense', 'asset', 'liability', 'equity')`);
+        await queryRunner.query(`CREATE TABLE "ledger_entries" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "payment_id" uuid, "entry_type" "public"."ledger_entries_entry_type_enum" NOT NULL, "account_type" "public"."ledger_entries_account_type_enum" NOT NULL, "account_code" character varying(100) NOT NULL, "amount" numeric(12,2) NOT NULL, "description" text, "reference_number" character varying(255), "transaction_date" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "PK_6efcb84411d3f08b08450ae75d5" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TABLE "reviews" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "shipment_id" uuid NOT NULL, "reviewer_id" uuid NOT NULL, "reviewed_user_id" uuid NOT NULL, "rating" integer NOT NULL, "comment" text, CONSTRAINT "PK_231ae565c273ee700b283f15c1d" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."documents_document_type_enum" AS ENUM('bol', 'pod', 'invoice', 'receipt', 'insurance', 'permit', 'other')`);
+        await queryRunner.query(`CREATE TABLE "documents" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "shipment_id" uuid NOT NULL, "document_type" "public"."documents_document_type_enum" NOT NULL, "file_name" character varying(255) NOT NULL, "file_url" character varying(500) NOT NULL, "mime_type" character varying(50), "file_size" integer, "uploaded_by" uuid, CONSTRAINT "PK_ac51aa5181ee2036f5ca482857c" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."bids_status_enum" AS ENUM('pending', 'accepted', 'rejected', 'withdrawn', 'expired')`);
+        await queryRunner.query(`CREATE TABLE "bids" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "shipment_id" uuid NOT NULL, "carrier_id" uuid NOT NULL, "bid_amount" numeric(12,2) NOT NULL, "status" "public"."bids_status_enum" NOT NULL DEFAULT 'pending', "notes" text, "expires_at" TIMESTAMP WITH TIME ZONE, "accepted_at" TIMESTAMP WITH TIME ZONE, CONSTRAINT "PK_7950d066d322aab3a488ac39fe5" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."disputes_dispute_type_enum" AS ENUM('payment', 'delivery', 'damage', 'service', 'other')`);
+        await queryRunner.query(`CREATE TYPE "public"."disputes_status_enum" AS ENUM('open', 'investigating', 'resolved', 'closed')`);
+        await queryRunner.query(`CREATE TABLE "disputes" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "shipment_id" uuid NOT NULL, "reported_by" uuid NOT NULL, "dispute_type" "public"."disputes_dispute_type_enum" NOT NULL, "status" "public"."disputes_status_enum" NOT NULL DEFAULT 'open', "description" text NOT NULL, "resolution" text, "resolved_at" TIMESTAMP WITH TIME ZONE, "resolved_by" uuid, CONSTRAINT "PK_3c97580d01c1a4b0b345c42a107" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."contracts_status_enum" AS ENUM('active', 'completed', 'cancelled', 'disputed')`);
+        await queryRunner.query(`CREATE TABLE "contracts" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "match_id" uuid NOT NULL, "contract_number" character varying(100) NOT NULL, "status" "public"."contracts_status_enum" NOT NULL DEFAULT 'active', "terms" text NOT NULL, "total_amount" numeric(12,2) NOT NULL, "signed_at" TIMESTAMP WITH TIME ZONE NOT NULL, "completed_at" TIMESTAMP WITH TIME ZONE, CONSTRAINT "REL_bfefb11a3951803a7ed2386fce" UNIQUE ("match_id"), CONSTRAINT "PK_2c7b8f3a7b1acdd49497d83d0fb" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TYPE "public"."companies_company_type_enum" AS ENUM('shipper', 'carrier', 'broker')`);
+        await queryRunner.query(`CREATE TABLE "companies" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP WITH TIME ZONE, "name" character varying(255) NOT NULL, "company_type" "public"."companies_company_type_enum" NOT NULL, "tax_id" character varying(50), "mc_number" character varying(50), "dot_number" character varying(50), "address_line1" text, "address_line2" text, "city" character varying(100), "state" character varying(50), "postal_code" character varying(20), "country" character varying(100), "phone" character varying(20), "email" character varying(255), "verified" boolean NOT NULL DEFAULT false, CONSTRAINT "PK_d4bc3e82a314fa9e29f652c2c22" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`ALTER TABLE "vehicles" ADD CONSTRAINT "FK_e11ef2dcd880132d31bd9f92c2a" FOREIGN KEY ("company_id") REFERENCES "companies"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "tracking_events" ADD CONSTRAINT "FK_830a3d4b8e5e4c4609c40ce903d" FOREIGN KEY ("shipment_id") REFERENCES "shipments"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "shipments" ADD CONSTRAINT "FK_7e29dc7d5b5fb5bdd9914be4a19" FOREIGN KEY ("shipper_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "payments" ADD CONSTRAINT "FK_52fc2356fb8c211c93d4b1496f3" FOREIGN KEY ("contract_id") REFERENCES "contracts"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "messages" ADD CONSTRAINT "FK_22133395bd13b970ccd0c34ab22" FOREIGN KEY ("sender_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "messages" ADD CONSTRAINT "FK_566c3d68184e83d4307b86f85ab" FOREIGN KEY ("recipient_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "matches" ADD CONSTRAINT "FK_b6b190f9e5a0e3f94543d6b73c3" FOREIGN KEY ("shipment_id") REFERENCES "shipments"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "matches" ADD CONSTRAINT "FK_c8a1bb5dd59c231e48e986f3434" FOREIGN KEY ("bid_id") REFERENCES "bids"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "matches" ADD CONSTRAINT "FK_969f7845ebdceff69ff9fe65f56" FOREIGN KEY ("vehicle_id") REFERENCES "vehicles"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "matches" ADD CONSTRAINT "FK_5252d7b975061802ef47a41d8f8" FOREIGN KEY ("driver_id") REFERENCES "drivers"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "drivers" ADD CONSTRAINT "FK_2ffd7a9646568f60a28f25c5912" FOREIGN KEY ("company_id") REFERENCES "companies"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "ledger_entries" ADD CONSTRAINT "FK_8b7251f063c8800a0fc0821cba5" FOREIGN KEY ("payment_id") REFERENCES "payments"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "reviews" ADD CONSTRAINT "FK_92e950a2513a79bb3fab273c92e" FOREIGN KEY ("reviewer_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "reviews" ADD CONSTRAINT "FK_f46ea67dc2809872299d3a6f807" FOREIGN KEY ("reviewed_user_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "documents" ADD CONSTRAINT "FK_889a0f64bc98fe026477e527cfb" FOREIGN KEY ("shipment_id") REFERENCES "shipments"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "bids" ADD CONSTRAINT "FK_352d84653967d9b5c3604708ab5" FOREIGN KEY ("shipment_id") REFERENCES "shipments"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "bids" ADD CONSTRAINT "FK_aafc4c59ca6a8c743088a6f6b3b" FOREIGN KEY ("carrier_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "contracts" ADD CONSTRAINT "FK_bfefb11a3951803a7ed2386fce7" FOREIGN KEY ("match_id") REFERENCES "matches"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    }
+
+    public async down(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`ALTER TABLE "contracts" DROP CONSTRAINT "FK_bfefb11a3951803a7ed2386fce7"`);
+        await queryRunner.query(`ALTER TABLE "bids" DROP CONSTRAINT "FK_aafc4c59ca6a8c743088a6f6b3b"`);
+        await queryRunner.query(`ALTER TABLE "bids" DROP CONSTRAINT "FK_352d84653967d9b5c3604708ab5"`);
+        await queryRunner.query(`ALTER TABLE "documents" DROP CONSTRAINT "FK_889a0f64bc98fe026477e527cfb"`);
+        await queryRunner.query(`ALTER TABLE "reviews" DROP CONSTRAINT "FK_f46ea67dc2809872299d3a6f807"`);
+        await queryRunner.query(`ALTER TABLE "reviews" DROP CONSTRAINT "FK_92e950a2513a79bb3fab273c92e"`);
+        await queryRunner.query(`ALTER TABLE "ledger_entries" DROP CONSTRAINT "FK_8b7251f063c8800a0fc0821cba5"`);
+        await queryRunner.query(`ALTER TABLE "drivers" DROP CONSTRAINT "FK_2ffd7a9646568f60a28f25c5912"`);
+        await queryRunner.query(`ALTER TABLE "matches" DROP CONSTRAINT "FK_5252d7b975061802ef47a41d8f8"`);
+        await queryRunner.query(`ALTER TABLE "matches" DROP CONSTRAINT "FK_969f7845ebdceff69ff9fe65f56"`);
+        await queryRunner.query(`ALTER TABLE "matches" DROP CONSTRAINT "FK_c8a1bb5dd59c231e48e986f3434"`);
+        await queryRunner.query(`ALTER TABLE "matches" DROP CONSTRAINT "FK_b6b190f9e5a0e3f94543d6b73c3"`);
+        await queryRunner.query(`ALTER TABLE "messages" DROP CONSTRAINT "FK_566c3d68184e83d4307b86f85ab"`);
+        await queryRunner.query(`ALTER TABLE "messages" DROP CONSTRAINT "FK_22133395bd13b970ccd0c34ab22"`);
+        await queryRunner.query(`ALTER TABLE "payments" DROP CONSTRAINT "FK_52fc2356fb8c211c93d4b1496f3"`);
+        await queryRunner.query(`ALTER TABLE "shipments" DROP CONSTRAINT "FK_7e29dc7d5b5fb5bdd9914be4a19"`);
+        await queryRunner.query(`ALTER TABLE "tracking_events" DROP CONSTRAINT "FK_830a3d4b8e5e4c4609c40ce903d"`);
+        await queryRunner.query(`ALTER TABLE "vehicles" DROP CONSTRAINT "FK_e11ef2dcd880132d31bd9f92c2a"`);
+        await queryRunner.query(`DROP TABLE "companies"`);
+        await queryRunner.query(`DROP TYPE "public"."companies_company_type_enum"`);
+        await queryRunner.query(`DROP TABLE "contracts"`);
+        await queryRunner.query(`DROP TYPE "public"."contracts_status_enum"`);
+        await queryRunner.query(`DROP TABLE "disputes"`);
+        await queryRunner.query(`DROP TYPE "public"."disputes_status_enum"`);
+        await queryRunner.query(`DROP TYPE "public"."disputes_dispute_type_enum"`);
+        await queryRunner.query(`DROP TABLE "bids"`);
+        await queryRunner.query(`DROP TYPE "public"."bids_status_enum"`);
+        await queryRunner.query(`DROP TABLE "documents"`);
+        await queryRunner.query(`DROP TYPE "public"."documents_document_type_enum"`);
+        await queryRunner.query(`DROP TABLE "reviews"`);
+        await queryRunner.query(`DROP TABLE "ledger_entries"`);
+        await queryRunner.query(`DROP TYPE "public"."ledger_entries_account_type_enum"`);
+        await queryRunner.query(`DROP TYPE "public"."ledger_entries_entry_type_enum"`);
+        await queryRunner.query(`DROP TABLE "drivers"`);
+        await queryRunner.query(`DROP TYPE "public"."drivers_status_enum"`);
+        await queryRunner.query(`DROP TABLE "matches"`);
+        await queryRunner.query(`DROP TYPE "public"."matches_status_enum"`);
+        await queryRunner.query(`DROP TABLE "messages"`);
+        await queryRunner.query(`DROP TYPE "public"."messages_status_enum"`);
+        await queryRunner.query(`DROP TABLE "payments"`);
+        await queryRunner.query(`DROP TYPE "public"."payments_payment_method_enum"`);
+        await queryRunner.query(`DROP TYPE "public"."payments_status_enum"`);
+        await queryRunner.query(`DROP TABLE "payouts"`);
+        await queryRunner.query(`DROP TYPE "public"."payouts_status_enum"`);
+        await queryRunner.query(`DROP TABLE "users"`);
+        await queryRunner.query(`DROP TYPE "public"."users_status_enum"`);
+        await queryRunner.query(`DROP TYPE "public"."users_role_enum"`);
+        await queryRunner.query(`DROP TABLE "shipments"`);
+        await queryRunner.query(`DROP TYPE "public"."shipments_status_enum"`);
+        await queryRunner.query(`DROP TABLE "tracking_events"`);
+        await queryRunner.query(`DROP TYPE "public"."tracking_events_event_type_enum"`);
+        await queryRunner.query(`DROP TABLE "vehicles"`);
+        await queryRunner.query(`DROP TYPE "public"."vehicles_status_enum"`);
+        await queryRunner.query(`DROP TYPE "public"."vehicles_vehicle_type_enum"`);
+    }
+
+}

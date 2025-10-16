@@ -1,0 +1,37 @@
+# Code Owners
+
+# This file defines individuals or teams responsible for code in this repository.
+# Lines starting with '#' are comments.
+# Each line is a file pattern followed by one or more owners.
+
+# Default owners for everything in the repo
+* @logistic-team
+
+# Root configuration files
+/*.json @logistic-team @devops-team
+/*.yaml @logistic-team @devops-team
+/*.yml @logistic-team @devops-team
+/*.js @logistic-team @devops-team
+/*.cjs @logistic-team @devops-team
+/*.ts @logistic-team @devops-team
+
+# CI/CD and tooling
+/.github/ @devops-team
+/.husky/ @devops-team
+.eslintrc.cjs @logistic-team
+.prettierrc @logistic-team
+commitlint.config.cjs @logistic-team
+
+# Backend application
+/apps/backend/ @backend-team
+
+# Shared packages
+/packages/shared/ @logistic-team
+
+# Frontend application (to be migrated)
+/app/ @frontend-team
+/components/ @frontend-team
+
+# Documentation
+*.md @logistic-team
+/docs/ @logistic-team
